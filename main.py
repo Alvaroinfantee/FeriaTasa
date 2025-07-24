@@ -1,81 +1,111 @@
 import pandas as pd
 import streamlit as st
 
-# Datos de la tabla principal
+# Datos para préstamos mayores a $400,000 y puntaje ≥ 600
 rates_data_default = {
-    "Año": ["2023-2025", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014", "2013", "2010-2012", "2004-2009"],
-    "TASA FIJA HASTA 6 MESES": [15.49, 15.74, 15.94, 15.94, 16.24, 16.49, 16.74, 16.94, 18.49, 20.74, 20.74, 21.24, 23.24],
-    "TASA FIJA HASTA 2 AÑOS": [18.24, 18.24, 18.44, 18.44, 18.74, 18.99, 19.24, 19.24, 20.49, 22.74, 22.74, 23.24, 25.24],
-    "TASA FIJA HASTA 3 AÑOS": [21.49, 21.49, 22.74, 22.74, 22.74, 22.99, 23.24, 23.24, 24.49, 26.74, 26.74, 27.24, 29.24],
-    "Plazo Máximo": [60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 48, 42, 42],
-    "Porcentaje de Referencia Tasación": [75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 70, 70, 65]
+    "Año de la Garantía": [
+        "2025-2026", "2023-2024", "2020-2022", "2019", "2018", 
+        "2017", "2016", "2015", "2014", "2013", "2010-2012", "2004-2009"
+    ],
+    "TASA FIJA HASTA ENERO 2026 (%)": [13.95, 15.74, 15.94, 16.49, 16.94, 17.25, 17.50, 18.49, 21.74, 21.74, 22.24, 24.24],
+    "TASA FIJA HASTA JULIO 2026 (%)": [18.24, 18.24, 18.44, 18.74, 18.99, 19.24, 19.24, 20.49, 22.74, 22.74, 23.24, 25.24],
+    "TASA FIJA HASTA DICIEMBRE 2027 (%)": [21.49, 21.49, 22.74, 22.74, 22.99, 23.24, 23.24, 24.49, 26.74, 26.74, 27.24, 29.24],
+    "Plazo Máximo (meses)":           [60,     60,     60,     60,     60,     60,     60,     60,     60,     48,      42,      42   ],
+    "Porc. Ref. Tasación (%)":       [85,     75,     75,     75,     75,     75,     75,     75,     75,     70,      70,      65   ]
 }
 
-# Datos para clientes hasta $400,000 y hasta 600 puntos
+# Datos para préstamos de $1 a $400,000 o puntaje < 600
 rates_data_high_risk = {
-    "Año": ["2023-2025", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014", "2013", "2010-2012", "2004-2009"],
-    "TASA FIJA HASTA 6 MESES": [16.99, 17.24, 17.44, 17.44, 17.74, 17.99, 18.24, 18.44, 19.99, 22.24, 22.24, 22.74, 24.74],
-    "TASA FIJA HASTA 2 AÑOS": [18.24, 18.24, 18.44, 18.44, 18.74, 18.99, 19.24, 19.24, 20.49, 22.74, 22.74, 23.24, 25.24],
-    "TASA FIJA HASTA 3 AÑOS": [21.49, 21.49, 22.74, 22.74, 22.74, 22.99, 23.24, 23.24, 24.49, 26.74, 26.74, 27.24, 29.24],
-    "Plazo Máximo": [60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 48, 42, 42],
-    "Porcentaje de Referencia Tasación": [75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 70, 70, 65]
+    "Año de la Garantía": [
+        "2025-2026", "2023-2024", "2020-2022", "2019", "2018", 
+        "2017", "2016", "2015", "2014", "2013", "2010-2012", "2004-2009"
+    ],
+    "TASA FIJA HASTA ENERO 2026 (%)": [13.95, 17.24, 17.44, 17.99, 18.44, 18.75, 19.00, 19.99, 23.24, 23.24, 23.74, 25.74],
+    "TASA FIJA HASTA JULIO 2026 (%)": [18.24, 18.24, 18.44, 18.74, 18.99, 19.24, 19.24, 20.49, 22.74, 22.74, 23.24, 25.24],
+    "TASA FIJA HASTA DICIEMBRE 2027 (%)": [21.49, 21.49, 22.74, 22.74, 22.99, 23.24, 23.24, 24.49, 26.74, 26.74, 27.24, 29.24],
+    "Plazo Máximo (meses)":            [60,     60,     60,     60,     60,     60,     60,     60,     60,     48,      42,      42   ],
+    "Porc. Ref. Tasación (%)":        [85,     75,     75,     75,     75,     75,     75,     75,     75,     70,      70,      65   ]
 }
 
-# Conversión de datos a DataFrame
 def create_dataframe(data):
     return pd.DataFrame(data)
 
 def calcular_cuota_con_gracia(monto, tasa_anual, plazo, e, gracia):
     tasa_mensual = tasa_anual / 100 / 12
-    interes = monto * tasa_mensual
+    # cuota nivelada
     cuota = monto * (tasa_mensual * (1 + tasa_mensual) ** e) / ((1 + tasa_mensual) ** e - 1)
-
-    if gracia == 0:
-        monto_gracia = 0
-    else:
-        monto_gracia = (monto * tasa_mensual) / e
-
-    cuotafinal = cuota + monto_gracia * gracia
-    return cuotafinal
+    # interés durante gracia
+    monto_gracia = monto * tasa_mensual / e if gracia > 0 else 0
+    return cuota + monto_gracia * gracia
 
 def main():
+    st.set_page_config(page_title="Calculadora de Tasa de Interés", layout="centered")
     st.title("Calculadora de Cuotas de Préstamo")
+    st.markdown("**Revisión:** 24/07/2025")
 
-    # Elección del tipo de cliente
-    tabla_tipo = st.radio(
-        "Selecciona el tipo de cliente:",
-        ("Clientes estándar", "Clientes hasta $400,000 y hasta 600 puntos")
+    # Selección tipo de cliente
+    tipo = st.radio(
+        "Tipo de cliente:",
+        ("Préstamos > $400,000 y puntaje ≥ 600", "Préstamos $1–$400,000 o puntaje < 600")
     )
+    data = (create_dataframe(rates_data_default)
+            if tipo.startswith("Préstamos >")
+            else create_dataframe(rates_data_high_risk))
 
-    if tabla_tipo == "Clientes estándar":
-        data = create_dataframe(rates_data_default)
-    else:
-        data = create_dataframe(rates_data_high_risk)
+    # Selección año de garantía
+    año = st.selectbox("Año de la garantía:", data["Año de la Garantía"].unique())
 
-    # Selección del año
-    año_seleccionado = st.selectbox("Selecciona el año para consultar:", data["Año"].unique())
+    if año:
+        fila = data[data["Año de la Garantía"] == año].iloc[0]
+        plazo_max = int(fila["Plazo Máximo (meses)"])
 
-    if año_seleccionado:
-        fila = data[data["Año"] == año_seleccionado]
-        plazo_maximo = int(fila["Plazo Máximo"].values[0])
+        # Entradas de usuario
+        monto = st.number_input("Monto del préstamo (DOP):", min_value=0.0, step=1000.0)
+        plazo_op = st.selectbox("Plazo fijo:", ["Hasta enero 2026", "Hasta julio 2026", "Hasta diciembre 2027"])
+        e = st.number_input(f"Duración real en meses (máx. {plazo_max}):", min_value=1, max_value=plazo_max, step=1)
+        gracia = st.selectbox("Meses de periodo de gracia:", [0, 1, 2])
+        sin_lic = st.checkbox("Cliente sin licencia (seguro de deuda)")
+        salv = st.checkbox("Vehículo de salvamento")
 
-        # Entrada de datos
-        monto = st.number_input("Ingresa el monto del préstamo:", min_value=0.0, step=1000.0)
-        plazo_seleccionado = st.selectbox("Selecciona el plazo:", ["6 MESES", "2 AÑOS", "3 AÑOS"])
-        e = st.number_input(f"Ingresa el plazo del préstamo en meses (máximo {plazo_maximo}):", min_value=1, max_value=plazo_maximo, step=1)
-        gracia = st.selectbox("Selecciona el periodo de gracia en meses:", [0, 1, 2])
+        if st.button("Calcular"):
+            # Mapear plazo a columna y meses
+            col_map = {
+                "Hasta enero 2026": "TASA FIJA HASTA ENERO 2026 (%)",
+                "Hasta julio 2026": "TASA FIJA HASTA JULIO 2026 (%)",
+                "Hasta diciembre 2027": "TASA FIJA HASTA DICIEMBRE 2027 (%)"
+            }
+            tasa_base = fila[col_map[plazo_op]]
+            ajuste = 0
+            notas = []
+            if sin_lic:
+                ajuste += 1.5
+                notas.append("+1.5% seguro de deuda")
+            if salv:
+                ajuste += 1.5
+                notas.append("+1.5% vehículo salvamento")
 
-        # Mapear plazo a meses y columna correcta
-        plazo_map = {"6 MESES": 6, "2 AÑOS": 24, "3 AÑOS": 36}
-        columna_map = {"6 MESES": "TASA FIJA HASTA 6 MESES", "2 AÑOS": "TASA FIJA HASTA 2 AÑOS", "3 AÑOS": "TASA FIJA HASTA 3 AÑOS"}
-        plazo = plazo_map[plazo_seleccionado]
-        columna_tasa = columna_map[plazo_seleccionado]
+            tasa_final = tasa_base + ajuste
+            cuota = calcular_cuota_con_gracia(monto, tasa_final, plazo_map := {"Hasta enero 2026":6, 
+                                                                               "Hasta julio 2026":7, 
+                                                                               "Hasta diciembre 2027":12}[plazo_op],
+                                              e, gracia)
 
-        # Cálculo de la cuota
-        if monto > 0:
-            tasa_anual = fila[columna_tasa].values[0]
-            cuota_final = calcular_cuota_con_gracia(monto, tasa_anual, plazo, e, gracia)
-            st.write(f"### Cuota mensual estimada con gracia: ${cuota_final:,.2f}")
+            st.subheader("Resultado")
+            st.markdown(f"**Tasa base:** {tasa_base:.2f}%")
+            if notas:
+                st.markdown(f"**Ajustes:** {' | '.join(notas)}")
+            st.markdown(f"**Tasa final:** {tasa_final:.2f}%")
+            st.markdown(f"**Cuota mensual estimada con gracia:** {cuota:,.2f} DOP")
+            st.markdown(f"**Plazo máximo:** {plazo_max} meses")
+            st.markdown(f"**Porcentaje de referencia de tasación:** {fila['Porc. Ref. Tasación (%)']}%")
+
+    # Notas al pie
+    st.markdown("---")
+    st.markdown("**Notas:**")
+    st.markdown("1. Gastos de cierre no incluidos")
+    st.markdown("2. La tasa no varía durante el plazo indicado; luego puede ajustarse.")
+    st.markdown("*Clientes sin licencia que ameriten seguro de deuda: +1.5%*")
+    st.markdown("*Vehículos salvamento: +1.5%*")
 
 if __name__ == "__main__":
     main()
