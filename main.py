@@ -108,6 +108,7 @@ def main():
         fila = data[data["Año de la Garantía"] == año].iloc[0]
         plazo_max = int(fila["Plazo Máximo (meses)"])
 
+        # (Si quieres, puedes borrar también estas dos líneas para hacerlo aún más limpio)
         st.markdown(f"**Plazo máximo:** {plazo_max} meses")
         st.markdown(f"**Porcentaje de referencia de tasación:** {fila['Porc. Ref. Tasación (%)']}%")
 
@@ -143,10 +144,7 @@ def main():
             # Tasa base según el plazo elegido
             tasa_base = fila[col_map[plazo_op]]
 
-            # -------------------------
-            # NUEVA LÓGICA DE AJUSTE
-            # Máximo +1.5% aunque marque una o ambas
-            # -------------------------
+            # Ajuste máximo +1.5% si marca alguna de las dos opciones
             notas = []
             if sin_lic:
                 notas.append("cliente sin licencia (seguro de deuda)")
@@ -172,11 +170,8 @@ def main():
             )
 
             st.subheader("Resultado")
-            st.markdown(f"**Tasa base:** {tasa_base:.2f}%")
-            if notas:
-                st.markdown(f"**Ajustes:** +1.5% ({' | '.join(notas)})")
-            st.markdown(f"**Tasa final:** {tasa_final:.2f}%")
-            st.markdown(f"**Cuota mensual estimada con gracia:** {cuota:,.2f} DOP")
+            # 👉 Aquí ahora SOLO se muestra la cuota
+            st.markdown(f"### Cuota mensual estimada: **{cuota:,.2f} DOP**")
 
     # Notas al pie
     st.markdown("---")
