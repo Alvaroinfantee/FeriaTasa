@@ -143,15 +143,17 @@ def main():
             # Tasa base según el plazo elegido
             tasa_base = fila[col_map[plazo_op]]
 
-            ajuste = 0
+            # -------------------------
+            # NUEVA LÓGICA DE AJUSTE
+            # Máximo +1.5% aunque marque una o ambas
+            # -------------------------
             notas = []
             if sin_lic:
-                ajuste += 1.5
-                notas.append("+1.5% seguro de deuda")
+                notas.append("cliente sin licencia (seguro de deuda)")
             if salv:
-                ajuste += 1.5
-                notas.append("+1.5% vehículo salvamento")
+                notas.append("vehículo de salvamento")
 
+            ajuste = 1.5 if notas else 0.0
             tasa_final = tasa_base + ajuste
 
             # Mapeo simbólico (no afecta el cálculo, se mantiene el parámetro por compatibilidad)
@@ -172,7 +174,7 @@ def main():
             st.subheader("Resultado")
             st.markdown(f"**Tasa base:** {tasa_base:.2f}%")
             if notas:
-                st.markdown(f"**Ajustes:** {' | '.join(notas)}")
+                st.markdown(f"**Ajustes:** +1.5% ({' | '.join(notas)})")
             st.markdown(f"**Tasa final:** {tasa_final:.2f}%")
             st.markdown(f"**Cuota mensual estimada con gracia:** {cuota:,.2f} DOP")
 
@@ -187,4 +189,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
