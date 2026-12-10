@@ -6,19 +6,23 @@ import streamlit as st
 # PRÉSTAMOS MAYORES A RD$600,000 Y DESDE 650 PUNTOS EN ADELANTE
 rates_data_default = {
     "Año de la Garantía": [
-        "2025-2026", "2023-2024", "2021-2022", "2019-2020", "2018",
-        "2017", "2016", "2015", "2014", "2013", "2010-2012"
+        "2027-2026 0Km", "2026-2023 (usado)", "2021-2022", "2019-2020", "2018",
+        "2017", "2016", "2015", "2014", "2013", "2011-2012"
     ],
-    "TASA FIJA HASTA AGOSTO 2026 (%)": [
-        10.95, 13.94, 14.74, 14.94, 16.94,
+    "TASA FIJA A 1 AÑO PARA RD$1,000,000 O MÁS (%)": [
+        10.95, 13.75, 13.75, 14.94, 14.94,
+        14.94, 14.94, 19.94, 20.49, 20.49, 20.49
+    ],
+    "TASA FIJA HASTA DICIEMBRE 2027 (%)": [
+        10.95, 13.75, 14.74, 14.94, 16.94,
         19.74, 19.94, 19.94, 20.49, 20.49, 20.49
     ],
-    "TASA FIJA HASTA MARZO 2027 (%)": [
-        12.70, 15.69, 16.49, 16.69, 18.69,
+    "TASA FIJA HASTA DICIEMBRE 2028 (%)": [
+        12.70, 14.95, 15.99, 16.19, 18.69,
         21.49, 21.69, 21.69, None, None, None
     ],
-    "TASA FIJA HASTA MARZO 2028 (%)": [
-        14.20, 17.19, 17.99, 18.19, 20.19,
+    "TASA FIJA HASTA DICIEMBRE 2029 (%)": [
+        14.20, 16.20, 17.24, 17.69, 20.19,
         22.99, 23.19, 23.19, None, None, None
     ],
     "Plazo Máximo (meses)": [
@@ -33,19 +37,19 @@ rates_data_default = {
 # PRÉSTAMOS DE $1 HASTA $600,000 O MENOR DE 650 PUNTOS
 rates_data_high_risk = {
     "Año de la Garantía": [
-        "2025-2026", "2023-2024", "2021-2022", "2019-2020", "2018",
-        "2017", "2016", "2015", "2014", "2013", "2010-2012"
+        "2027-2026 0Km", "2026-2023 (usado)", "2021-2022", "2019-2020", "2018",
+        "2017", "2016", "2015", "2014", "2013", "2011-2012"
     ],
-    "TASA FIJA HASTA AGOSTO 2026 (%)": [
-        13.95, 14.94, 15.74, 15.94, 18.44,
+    "TASA FIJA HASTA DICIEMBRE 2027 (%)": [
+        13.75, 14.75, 15.74, 15.94, 18.44,
         21.24, 21.44, 21.44, 21.99, 21.99, 21.99
     ],
-    "TASA FIJA HASTA MARZO 2027 (%)": [
-        15.69, 16.44, 17.24, 17.44, 19.44,
+    "TASA FIJA HASTA DICIEMBRE 2028 (%)": [
+        15.00, 15.75, 16.74, 16.94, 19.44,
         22.24, 22.44, 22.44, None, None, None
     ],
-    "TASA FIJA HASTA MARZO 2028 (%)": [
-        17.19, 18.69, 19.49, 19.69, 21.69,
+    "TASA FIJA HASTA DICIEMBRE 2029 (%)": [
+        16.25, 17.25, 18.24, 18.44, 21.69,
         24.49, 24.69, 24.69, None, None, None
     ],
     "Plazo Máximo (meses)": [
@@ -74,7 +78,7 @@ def calcular_cuota_con_gracia(monto, tasa_anual, plazo, e, gracia):
 def main():
     st.set_page_config(page_title="Calculadora de Tasa de Interés", layout="centered")
     st.title("Calculadora de Cuotas de Préstamo")
-    st.markdown("**Revisión:** 25/03/2026")
+    st.markdown("**Revisión:** 09/12/2026")
     st.caption("La tasa puede variar para clientes de mayor riesgo.")
     # Selección tipo de cliente
     tipo = st.radio(
@@ -84,11 +88,8 @@ def main():
             "Préstamos RD$1–$600,000 o puntaje < 650",
         )
     )
-    data = (
-        create_dataframe(rates_data_default)
-        if tipo.startswith("Préstamos >")
-        else create_dataframe(rates_data_high_risk)
-    )
+    es_tipo_estandar = tipo.startswith("Préstamos >")
+    data = create_dataframe(rates_data_default if es_tipo_estandar else rates_data_high_risk)
     # Selección año de garantía
     año = st.selectbox("Año de la garantía:", data["Año de la Garantía"].unique())
     if año:
@@ -98,15 +99,21 @@ def main():
         st.markdown(f"**Porcentaje de referencia de tasación:** {fila['Porc. Ref. Tasación (%)']}%")
         # Entradas de usuario
         monto = st.number_input("Monto del préstamo (DOP):", min_value=0.0, step=1000.0)
-        # Mapear columnas de tasas a etiquetas de plazos
-        col_map = {
-            "Hasta agosto 2026": "TASA FIJA HASTA AGOSTO 2026 (%)",
-            "Hasta marzo 2027": "TASA FIJA HASTA MARZO 2027 (%)",
-            "Hasta marzo 2028": "TASA FIJA HASTA MARZO 2028 (%)",
+        # Cada opción indica la columna de tasa y los meses del plazo fijo.
+        plazos = {
+            "Hasta diciembre 2027": ("TASA FIJA HASTA DICIEMBRE 2027 (%)", 12),
+            "Hasta diciembre 2028": ("TASA FIJA HASTA DICIEMBRE 2028 (%)", 24),
+            "Hasta diciembre 2029": ("TASA FIJA HASTA DICIEMBRE 2029 (%)", 36),
         }
+        if es_tipo_estandar and monto >= 1_000_000:
+            plazos = {
+                "Fija a 1 año (monto ≥ RD$1,000,000)": (
+                    "TASA FIJA A 1 AÑO PARA RD$1,000,000 O MÁS (%)", 12
+                )
+            }
         # Sólo mostrar plazos que tengan tasa disponible (no N/A)
         opciones_plazo = [
-            etiqueta for etiqueta, col in col_map.items()
+            etiqueta for etiqueta, (col, _) in plazos.items()
             if not pd.isna(fila[col])
         ]
         plazo_op = st.selectbox("Plazo fijo disponible:", opciones_plazo)
@@ -121,7 +128,8 @@ def main():
         salv = st.checkbox("Vehículo de salvamento")
         if st.button("Calcular"):
             # Tasa base según el plazo elegido
-            tasa_base = fila[col_map[plazo_op]]
+            columna_tasa, plazo_simbolico = plazos[plazo_op]
+            tasa_base = fila[columna_tasa]
             # Ajuste máximo +1.5% si marca alguna de las dos opciones
             notas = []
             if sin_lic:
@@ -130,12 +138,6 @@ def main():
                 notas.append("vehículo de salvamento")
             ajuste = 1.5 if notas else 0.0
             tasa_final = tasa_base + ajuste
-            # Mapeo simbólico (no afecta el cálculo, se mantiene el parámetro por compatibilidad)
-            plazo_simbolico = {
-                "Hasta agosto 2026": 6,
-                "Hasta marzo 2027": 12,
-                "Hasta marzo 2028": 24,
-            }[plazo_op]
             cuota = calcular_cuota_con_gracia(
                 monto,
                 tasa_final,
